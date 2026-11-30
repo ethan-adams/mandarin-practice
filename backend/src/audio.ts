@@ -1,4 +1,4 @@
-// Job 2 of the Mandarin backend: serve prebuilt audio clips from the
+// Serve prebuilt audio clips from the
 // `mandarin-audio` R2 bucket. Clips are content-addressed and immutable, so we
 // serve them with a one-year immutable cache and lean on Cloudflare's edge cache
 // (via the runtime cache) so repeat plays don't re-read R2. See ../../VISION.md
@@ -20,9 +20,11 @@ export interface AudioBucket {
 }
 
 const AUDIO_PREFIX = '/v1/audio/';
-// Content-addressed keys look like `clips/<40 hex>.mp3` (plus a version segment).
-// Reject anything that could traverse or is obviously not a clip key.
-const KEY_RE = /^[A-Za-z0-9_./-]{1,256}$/;
+// Only content-addressed clip keys are served: `clips/v<N>/<hex hash>.mp3`.
+// R2 has no directories and the binding only does exact-key `get`, so there is
+// no listing; the strict pattern also rules out traversal-looking keys and any
+// other object that might sit in the bucket.
+const KEY_RE = /^clips\/v\d{1,3}\/[0-9a-f]{16,64}\.mp3$/;
 
 /**
  * Handle a `/v1/audio/:key` request. Returns null when the path is not an audio
@@ -36,8 +38,13 @@ export async function handleAudio(request: Request, bucket: AudioBucket): Promis
     return new Response('method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   }
 
-  const key = decodeURIComponent(pathname.slice(AUDIO_PREFIX.length));
-  if (!key || key.includes('..') || !KEY_RE.test(key)) {
+  let key: string;
+  try {
+    key = decodeURIComponent(pathname.slice(AUDIO_PREFIX.length));
+  } catch {
+    return new Response('bad audio key', { status: 400 });
+  }
+  if (!KEY_RE.test(key)) {
     return new Response('bad audio key', { status: 400 });
   }
 
