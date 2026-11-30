@@ -35,7 +35,7 @@
     "svelte-check": "^4.3.2",
     "typescript": "~5.9.3",
     "vite": "^7.1.7",
-    "vitest": "^4.0.4"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "ea-design": "github:ethan-adams/ea-design",
