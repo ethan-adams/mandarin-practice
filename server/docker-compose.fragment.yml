@@ -7,6 +7,7 @@
     build: ./mandarin-practice/server   # adjust to wherever the repo lands on the box
     restart: unless-stopped
     environment:
+      MANDARIN_ENV: production
       MANDARIN_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/mandarin
       MANDARIN_SESSION_SECRET: ${MANDARIN_SESSION_SECRET}
       MANDARIN_CORS_ORIGINS: ${MANDARIN_CORS_ORIGINS}

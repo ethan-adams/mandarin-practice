@@ -39,6 +39,7 @@ SESSION_SECRET=$(cat "$SECRET_FILE")
 docker rm -f "$NAME" 2>/dev/null || true
 docker run -d --name "$NAME" --restart unless-stopped \
   --network "$NET" \
+  -e MANDARIN_ENV=production \
   -e MANDARIN_DATABASE_URL="$DSN" \
   -e MANDARIN_SESSION_SECRET="$SESSION_SECRET" \
   -e MANDARIN_CORS_ORIGINS="https://mandarin.ethanadams.dev,http://localhost:5173" \
@@ -53,7 +54,7 @@ for i in $(seq 1 30); do
     echo "   ready after ${i}s"; break
   fi
   sleep 1
-  if [ "$i" = "30" ]; then echo "   NOT READY — logs:"; docker logs --tail 40 "$NAME"; exit 1; fi
+  if [ "$i" = "30" ]; then echo "   NOT READY, logs:"; docker logs --tail 40 "$NAME"; exit 1; fi
 done
 
 echo "== 6. seed corpus =="

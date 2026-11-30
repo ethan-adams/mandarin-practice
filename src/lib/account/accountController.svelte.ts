@@ -6,8 +6,9 @@
 
 import { AuthExpiredError, login, register, syncProgress } from './progressClient';
 import { API_BASE } from '../config';
+import { accountTokenStorageKey } from '../mandarin/state/storageKeys';
 
-const TOKEN_KEY = 'mandarin-account-token-v1';
+const TOKEN_KEY = accountTokenStorageKey;
 const EMAIL_KEY = 'mandarin-account-email-v1';
 const LAST_KEY = 'mandarin-account-last-v1';
 

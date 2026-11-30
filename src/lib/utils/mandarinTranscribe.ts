@@ -7,6 +7,7 @@
 // pivot) and the 2026-08-23 tone rework.
 
 import { API_BASE } from '../config';
+import { accountTokenStorageKey } from '../mandarin/state/storageKeys';
 
 /** True when the server is configured; word check is unavailable without it. */
 export function transcriptionAvailable(): boolean {
@@ -38,6 +39,22 @@ export type ServerTone = {
 
 export type TranscribeResult = { text: string; tone: ServerTone | null };
 
+/** The server turned the request away because of its rate or concurrency limit. */
+export class TranscribeBusyError extends Error {
+  constructor() {
+    super('The speech check is busy. Try again in a moment.');
+    this.name = 'TranscribeBusyError';
+  }
+}
+
+function savedToken(): string | null {
+  try {
+    return localStorage.getItem(accountTokenStorageKey);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Transcribe a recorded audio clip to simplified Mandarin text, and (when
  * `expectedTones` is given) assess tone from the SAME clip in one round trip.
@@ -49,7 +66,10 @@ export async function transcribeClip(blob: Blob, expectedTones?: number[]): Prom
   const form = new FormData();
   form.append('clip', blob, 'clip.webm');
   if (expectedTones && expectedTones.length) form.append('tones', JSON.stringify(expectedTones));
-  const response = await fetch(`${API_BASE}/v1/transcribe`, { method: 'POST', body: form });
+  const token = savedToken();
+  const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
+  const response = await fetch(`${API_BASE}/v1/transcribe`, { method: 'POST', body: form, headers });
+  if (response.status === 429) throw new TranscribeBusyError();
   if (!response.ok) throw new Error(`Transcription failed (${response.status})`);
   const data = (await response.json()) as { text?: string; tone?: ServerTone | null };
   return { text: (data.text ?? '').trim(), tone: data.tone ?? null };

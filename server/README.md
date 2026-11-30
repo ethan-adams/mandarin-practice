@@ -30,6 +30,24 @@ Postgres at `MANDARIN_DATABASE_URL`.
 | `MANDARIN_CORS_ORIGINS` | localhost:5173 | comma-separated app origins |
 | `MANDARIN_CORS_ORIGIN_REGEX` | empty | extra origins, such as Vercel previews |
 | `MANDARIN_WHISPER_MODEL` | `base` | `tiny` if RAM is tight |
+| `MANDARIN_ENV` | `development` | `production` (set in the Dockerfile) refuses to start with the dev or a short session secret, and hides `/docs` |
+| `MANDARIN_TRANSCRIBE_ALLOW_GUESTS` | `true` | `false` makes the speech check signed-in only |
+
+Abuse limits, all overridable with the same prefix (see `app/config.py`):
+
+| limit | default |
+|-------|---------|
+| speech check, guests | 30 per IP per 10 minutes |
+| speech check, signed in | 120 per account per 10 minutes |
+| whisper runs at once | 1, with up to 4 more waiting 15 s; the rest get 429 |
+| clip | 1 MB and 15 s of audio (413 past either) |
+| login | 10 per IP and 10 per email per 5 minutes |
+| sign up | 5 per IP per hour |
+| request body | 4 MB |
+
+The limits live in memory, so the server runs one uvicorn worker. Rate limits
+key on the client IP from `X-Forwarded-For`, which uvicorn trusts because the
+container has no published port (`FORWARDED_ALLOW_IPS=*` in the Dockerfile).
 
 ## Deploy
 
@@ -51,7 +69,8 @@ as a safety net.
 - `GET /v1/content`: the deck (units, lessons, cards) from Postgres.
 - `POST /v1/transcribe`: a short audio clip in, recognized text out. If the
   form also carries the card's expected tones, the response adds a per-syllable
-  tone verdict from the same whisper pass.
+  tone verdict from the same whisper pass. A bearer token is optional: signed-in
+  users get their own, larger rate limit.
 - `POST /v1/auth/register`, `POST /v1/auth/login`, `GET /v1/auth/me`: email and
   password accounts (argon2id hashes, signed session tokens).
 - `GET /v1/progress`, `PUT /v1/progress`: the account's progress snapshot.

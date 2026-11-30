@@ -7,3 +7,7 @@
 export const listeningStorageKey = 'mandarin-practice-listening-results-v1';
 export const listeningCountStorageKey = 'mandarin-practice-listening-count-v1';
 export const pronunciationEvidenceStorageKey = 'mandarin-practice-pronunciation-evidence-v1';
+
+/** The signed account token (see account/accountController.svelte.ts). Read by
+ *  the transcribe client so signed-in learners get the higher rate limit. */
+export const accountTokenStorageKey = 'mandarin-account-token-v1';

@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/mandarin"
 
     # Signs session tokens (itsdangerous). MUST be overridden on the box.
-    session_secret: str = "dev-only-not-secret"
+    session_secret: str = "dev-only-not-secret"  # == DEV_SESSION_SECRET
 
     # Comma-separated allowed browser origins for CORS.
     cors_origins: str = "http://localhost:5173"
@@ -32,9 +32,52 @@ class Settings(BaseSettings):
     whisper_model: str = "base"
     whisper_compute_type: str = "int8"  # CPU-friendly, small footprint
 
+    # "production" turns on the startup checks below and hides the API docs.
+    env: str = "development"
+
+    # --- Abuse limits (see app/limits.py) --------------------------------------
+    # /v1/transcribe. Whisper borrows ~400 MB per run on a 2 GB box, so only
+    # `transcribe_slots` run at once; a few more may wait briefly; the rest get 429.
+    transcribe_allow_guests: bool = True
+    transcribe_guest_limit: int = 30  # per IP per window
+    transcribe_user_limit: int = 120  # per signed-in account per window
+    transcribe_window_s: int = 600
+    transcribe_slots: int = 1
+    transcribe_max_waiting: int = 4
+    transcribe_wait_s: float = 15.0
+    max_clip_bytes: int = 1024 * 1024  # real clips are ~30 KB
+    max_clip_seconds: float = 15.0
+
+    # Accounts. Each argon2 hash takes 64 MiB, so hashing is gated too.
+    login_ip_limit: int = 10  # per IP per login window
+    login_email_limit: int = 10  # per email per login window
+    login_window_s: int = 300
+    register_ip_limit: int = 5  # per IP per hour
+    register_window_s: int = 3600
+    hash_slots: int = 2
+
+    # Whole-request body cap (progress snapshots are well under 1 MB).
+    max_body_bytes: int = 4 * 1024 * 1024
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+DEV_SESSION_SECRET = "dev-only-not-secret"
+
+
+def check_production(settings: Settings) -> None:
+    """Refuse to start in production with an unsafe config."""
+    if settings.env != "production":
+        return
+    secret = settings.session_secret
+    if secret == DEV_SESSION_SECRET or len(secret) < 32:
+        raise RuntimeError(
+            "MANDARIN_SESSION_SECRET must be set to a random value of 32+ characters in production"
+        )
+    if "*" in settings.cors_origin_list:
+        raise RuntimeError("MANDARIN_CORS_ORIGINS must list exact origins in production, not *")
 
 
 @lru_cache

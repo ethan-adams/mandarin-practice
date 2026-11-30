@@ -38,7 +38,7 @@ import {
   contourFromFrames,
   type ContourComparison,
 } from '../../utils/mandarinToneReference';
-import { transcribeClip, transcriptionAvailable, type ServerTone } from '../../utils/mandarinTranscribe';
+import { TranscribeBusyError, transcribeClip, transcriptionAvailable, type ServerTone } from '../../utils/mandarinTranscribe';
 import { TONE_DEMOTE_CONFIDENCE, type ToneSchedulingSignal } from '../logic/autoRating';
 import { bestSpokenResult, compareBySound, ensurePinyinLookup } from '../../utils/mandarinSound';
 import { characterUnits, pinyinText, type CharacterUnit } from '../logic/pinyin';
@@ -539,9 +539,12 @@ export class ToneCoachController {
       this.#applyServerTone(card, tone);
       this.whisperState = 'ready';
       this.whisperDetail = '';
-    } catch {
+    } catch (error) {
       this.whisperState = 'error';
-      this.whisperDetail = 'Could not transcribe that take — the tone feedback above still holds.';
+      this.whisperDetail =
+        error instanceof TranscribeBusyError
+          ? 'The speech check is busy right now. Try again in a moment.'
+          : 'Could not transcribe that take. The tone feedback above still holds.';
     }
   }
 

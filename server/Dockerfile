@@ -17,6 +17,12 @@ COPY app ./app
 COPY scripts ./scripts
 
 ENV WHISPER_MODEL=base
+ENV MANDARIN_ENV=production
+# Trust X-Forwarded-For so rate limits see the real client IP, not the proxy.
+# Safe only because the container publishes no host port: the reverse proxy on
+# the private docker network is the only thing that can reach it.
+ENV FORWARDED_ALLOW_IPS=*
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# One worker on purpose: the rate limits and the whisper gate live in memory.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--workers", "1"]
