@@ -1,13 +1,60 @@
-This product includes data from the Complete HSK Vocabulary dataset:
+Mandarin Practice uses the third-party data listed below. The code in this
+repository is MIT licensed (see LICENSE). Each dataset keeps its own license.
 
-    https://github.com/drkameleon/complete-hsk-vocabulary
+-------------------------------------------------------------------------------
+Data shipped in this repository
+-------------------------------------------------------------------------------
 
-The vocabulary deck at public/mandarin-source.json (simplified hanzi, pinyin,
-English glosses, and HSK levels for HSK 3.0 levels 1 to 3) is derived from that
-dataset. It is redistributed here under the terms of its MIT License, reproduced
-in full below. scripts/build-hsk-corpus.mjs documents the exact transform used
-to produce the deck from the source.
+1. Complete HSK Vocabulary
+   https://github.com/drkameleon/complete-hsk-vocabulary
+   Used in: public/mandarin-source.json (the HSK 1 to 3 units: simplified
+   hanzi, pinyin, English glosses, HSK level) and backend/src/corpus.json,
+   which is built from it. scripts/build-hsk-corpus.mjs documents the exact
+   transform. MIT License, reproduced in full at the end of this file.
 
+2. Make Me a Hanzi, dictionary.txt
+   https://github.com/skishore/makemeahanzi
+   Used in: public/hanzi-dict.json (definitions, components, radicals,
+   etymology hints), built by scripts/build-hanzi-dict.mjs.
+   The project's COPYING file licenses dictionary.txt under the GNU Lesser
+   General Public License, version 3 or later.
+
+3. Tatoeba example sentences
+   https://tatoeba.org
+   Used in: public/mandarin-examples.json, built by scripts/build-examples.mjs.
+   Creative Commons Attribution 2.0 France (CC BY 2.0 FR). The app shows the
+   credit next to the sentences.
+
+4. Ancient character forms (oracle bone, bronze, seal)
+   https://commons.wikimedia.org/wiki/Commons:Ancient_Chinese_characters_project
+   Used in: public/ancient/ (SVG glyphs and manifest.json), fetched by
+   scripts/build-ancient-forms.mjs. The files are tagged public domain on
+   Wikimedia Commons. The app shows the credit in the character view.
+
+-------------------------------------------------------------------------------
+Data fetched at build time (not stored in git)
+-------------------------------------------------------------------------------
+
+5. hanzi-writer-data (stroke order data)
+   https://github.com/chanind/hanzi-writer-data
+   Copied into public/hanzi/ by scripts/build-hanzi.mjs before every dev
+   server start and build. Arphic Public License, per the project's README.
+
+-------------------------------------------------------------------------------
+Data used for evaluation and training (not stored in git)
+-------------------------------------------------------------------------------
+
+6. Tone Perfect: Multimodal Database for Mandarin Chinese
+   Michigan State University, https://tone.lib.msu.edu
+   Used by eval/ to train and evaluate the tone classifier. The trained
+   weights are committed at server/app/tone_model.npz. eval/README.md treats
+   this data as non-commercial use only.
+
+7. FLEURS (google/fleurs, Mandarin test split)
+   Used by eval/tone_eval.py for the original tone baseline.
+
+-------------------------------------------------------------------------------
+Complete HSK Vocabulary license
 -------------------------------------------------------------------------------
 
 MIT License

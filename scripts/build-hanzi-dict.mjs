@@ -1,10 +1,11 @@
 // Build public/hanzi-dict.json: the character-story data (definition, pinyin,
 // component decomposition, radical, etymology) for every Han character in the
 // deck, plus the components those characters break down into. Source is Make Me
-// a Hanzi's dictionary.txt (github.com/skishore/makemeahanzi, MIT-licensed data;
-// the Arphic-licensed stroke graphics live separately in public/hanzi/).
+// a Hanzi's dictionary.txt (github.com/skishore/makemeahanzi). That file is
+// LGPL-3.0 per the project's COPYING; see NOTICE. The Arphic-licensed stroke
+// graphics live separately in public/hanzi/.
 //
-// This is a MANUAL regeneration step, NOT part of predev/prebuild — normal dev
+// This is a MANUAL regeneration step, NOT part of predev/prebuild. Normal dev
 // and Vercel builds use the committed public/hanzi-dict.json and make no network
 // requests. Re-run by hand only when the deck's characters change:
 //   npm run build-hanzi-dict                 # fetches dictionary.txt from GitHub
@@ -18,7 +19,7 @@ const root = resolve(here, '..');
 const DICT_URL = 'https://raw.githubusercontent.com/skishore/makemeahanzi/master/dictionary.txt';
 
 const isHan = (ch) => /\p{Script=Han}/u.test(ch);
-// Ideographic Description Characters (U+2FF0–U+2FFB) join components; they are
+// Ideographic Description Characters (U+2FF0 to U+2FFB) join components; they are
 // structure, not leaves.
 const isIDC = (ch) => /[⿰-⿻]/u.test(ch);
 
@@ -32,7 +33,7 @@ async function loadDictionary() {
   const local = process.env.MMH_DICT;
   if (local) return readFileSync(local, 'utf8');
   const res = await fetch(DICT_URL);
-  if (!res.ok) throw new Error(`dictionary fetch failed (${res.status}) — set MMH_DICT to a local dictionary.txt`);
+  if (!res.ok) throw new Error(`dictionary fetch failed (${res.status}); set MMH_DICT to a local dictionary.txt`);
   return await res.text();
 }
 
