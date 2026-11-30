@@ -1,5 +1,5 @@
 // Job 2 of the Mandarin backend: the Character subgraph (the federation cold
-// path). Read-only and corpus-derived — no user data — so it needs no database
+// path). Read-only and corpus-derived (no user data), so it needs no database
 // and stays free. `Character` is a federation entity keyed by its hanzi, so a
 // router can compose it into the supergraph beside Draw and Loupe, and the Draw
 // writing-practice mode can reference a Character to fetch its reference strokes.
@@ -59,7 +59,7 @@ const schema = buildSchema(`
 // entity, so every _Entity resolves to it.
 const entityType = schema.getType('_Entity');
 if (entityType && 'resolveType' in entityType) {
-  (entityType as { resolveType: () => string }).resolveType = () => 'Character';
+  (entityType as unknown as { resolveType: () => string }).resolveType = () => 'Character';
 }
 
 const hskLevels = [...new Set(corpus.characters.map((c) => c.hsk).filter((n): n is number => n != null))].sort((a, b) => a - b);
@@ -67,7 +67,7 @@ const hskLevels = [...new Set(corpus.characters.map((c) => c.hsk).filter((n): n 
 const rootValue = {
   course: () => ({
     id: 'mandarin-hsk',
-    title: 'Mandarin HSK 1–3',
+    title: 'Mandarin HSK 1 to 3',
     cardCount: corpus.cardCount,
     lessonCount: corpus.lessonCount,
     characterCount: corpus.characters.length,
