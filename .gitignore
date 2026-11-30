@@ -14,3 +14,12 @@ docs/e2e/
 scripts/.cache/
 eval/data/
 eval/.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Output of scripts/audit.mjs (screenshots of the live app)
+docs/audit/
