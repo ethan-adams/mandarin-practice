@@ -1,9 +1,9 @@
 // Server-side Mandarin word recognition AND tone assessment. Uploads a short
 // recorded clip to mandarin-api (`POST /v1/transcribe`), which runs faster-whisper
-// on the box and returns simplified-hanzi text plus — when the card's expected
-// tones are sent — the learner's pitch contour and a per-syllable tone verdict
+// on the box and returns simplified-hanzi text plus, when the card's expected
+// tones are sent, the learner's pitch contour and a per-syllable tone verdict
 // from a real server-side F0 tracker. Replaces the on-device Whisper path AND the
-// unreliable in-browser pitch detector — see VISION.md "Pronunciation" (2026-08-20
+// unreliable in-browser pitch detector, see VISION.md "Pronunciation" (2026-08-20
 // pivot) and the 2026-08-23 tone rework.
 
 import { API_BASE } from '../config';
@@ -20,7 +20,7 @@ export type ServerToneSyllable = {
   status: 'matched' | 'close' | 'missed' | 'unscored';
   confidence: number;
   /** Softmax confidence of the trained model's tone prediction (absent when the
-   *  DSP fallback ran on the box). Gates SRS demotion — a miss only counts when
+   *  DSP fallback ran on the box). Gates SRS demotion, a miss only counts when
    *  the model is sure. See eval/scorecards/tone_confidence.json. */
   modelProb?: number;
 };

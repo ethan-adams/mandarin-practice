@@ -47,7 +47,7 @@ import type { Card } from '../logic/deck';
 export type WhisperState = 'off' | 'loading' | 'ready' | 'transcribing' | 'error';
 
 /** One plain-language line about how a spoken take landed. `unknown` means the
- *  app genuinely could not tell — never a disguised "wrong". */
+ *  app genuinely could not tell, never a disguised "wrong". */
 export type FeedbackAccent = 'match' | 'near' | 'off' | 'unknown';
 export type SpokenVerdict = { status: FeedbackAccent; line: string };
 
@@ -291,15 +291,15 @@ export class ToneCoachController {
   nativeSummary = $derived.by(() => {
     if (!this.nativeMatch) return null;
     if (this.nativeMatch.status === 'matched') return 'Your pitch closely tracked the native audio.';
-    if (this.nativeMatch.status === 'close') return 'Your pitch partly tracked the native audio — replay it and match the melody.';
-    return 'Your pitch differed from the native audio — replay it and follow the tone shape.';
+    if (this.nativeMatch.status === 'close') return 'Your pitch partly tracked the native audio. Replay it and match the melody.';
+    return 'Your pitch differed from the native audio. Replay it and follow the tone shape.';
   });
 
   init() {
     this.microphoneAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
     this.textRecognitionAvailable = Boolean(this.#recognitionConstructor());
     // Word check is what tells you whether you said the right word, so it's on
-    // by default whenever the server can do it — no toggle to hunt for. Local
+    // by default whenever the server can do it, no toggle to hunt for. Local
     // dev (no API_BASE) quietly falls back to the browser recognizer.
     if (transcriptionAvailable()) void this.enableWordCheck();
     void this.loadContours();
@@ -319,12 +319,12 @@ export class ToneCoachController {
   }
 
   /** True when either recognizer (server word check or the browser's) can
-   *  confirm the word — drives the honest "judging by tone only" note. */
+   *  confirm the word, drives the honest "judging by tone only" note. */
   wordAvailable = $derived(this.wordCheckEnabled || this.textRecognitionAvailable);
 
   /** How you said the word: right word, near word, wrong word, or genuinely
    *  unclear. On a single syllable a read-back miss is treated as unclear, not
-   *  wrong — recognizers routinely trip on lone syllables. */
+   *  wrong, recognizers routinely trip on lone syllables. */
   wordVerdict = $derived.by((): SpokenVerdict | null => {
     const result = this.recognitionResult;
     if (!result) return null;
@@ -358,7 +358,7 @@ export class ToneCoachController {
    *  can tell, which tone you actually produced). Always hedged as an estimate. */
   toneVerdict = $derived.by((): SpokenVerdict | null => {
     // The server's clean F0 contour vs. the native reference is the trustworthy
-    // signal — prefer it and ignore the in-browser detector's take entirely when
+    // signal, prefer it and ignore the in-browser detector's take entirely when
     // it's present (the browser F0 octave-errors).
     if (this.nativeFromServer && this.nativeMatch) {
       return this.#nativeToneLine(this.nativeMatch.status);
@@ -389,7 +389,7 @@ export class ToneCoachController {
   /** Plain verdict from a contour-vs-native comparison, naming the tone shape
    *  when there's a single graded syllable to point at. A single syllable in
    *  isolation is the least reliable tone case (the audit's false "off"s were all
-   *  single-syllable or cross-voice), so it is never graded a hard "off" — the
+   *  single-syllable or cross-voice), so it is never graded a hard "off", the
    *  worst it says is a gentle "follow the melody". */
   #nativeToneLine(status: ToneStatus): SpokenVerdict {
     const card = this.#getCard();
@@ -423,7 +423,7 @@ export class ToneCoachController {
   /** The ONE tone signal permitted to touch scheduling: the trained model's
    *  per-syllable verdict (validated 91.8% cross-voice), NOT the contour
    *  correlation (that was the ~20%-false-off DSP-era signal). Fires only for a
-   *  SINGLE graded syllable the model CONFIDENTLY calls a miss — the exact case
+   *  SINGLE graded syllable the model CONFIDENTLY calls a miss, the exact case
    *  Phase C proved the word check can't cover (lone-syllable recovery 40.9%),
    *  and the exact case the false-off curve was measured on (isolated clips).
    *  Multi-syllable stays word-driven: per-syllable segmentation accuracy on
@@ -452,7 +452,7 @@ export class ToneCoachController {
   toneNote = $derived.by((): string | null => {
     if (this.toneVerdict === null) return null;
     return this.nativeFromServer
-      ? 'Tone is an approximate match to the native audio, not a grade — trust your ear too.'
+      ? 'Tone is an approximate match to the native audio, not a grade. Trust your ear too.'
       : 'Tone read is an in-browser estimate, not a grade.';
   });
 
@@ -485,7 +485,7 @@ export class ToneCoachController {
   }
 
   /** Turn on word recognition. Transcription runs on the server (mandarin-api),
-   *  so there is nothing to download — enabling just needs the server configured. */
+   *  so there is nothing to download, enabling just needs the server configured. */
   async enableWordCheck() {
     if (!transcriptionAvailable()) {
       this.whisperState = 'error';
@@ -495,7 +495,7 @@ export class ToneCoachController {
     this.whisperState = 'ready';
     this.wordCheckEnabled = true;
     this.whisperProgress = 100;
-    this.whisperDetail = 'Word check on — speak and it reads back what you said.';
+    this.whisperDetail = 'Word check is on. Speak and it reads back what you said.';
   }
 
   disableWordCheck() {
@@ -556,7 +556,7 @@ export class ToneCoachController {
 
   /** Fold the server's clean-F0 tone result into the reference comparison. The
    *  learner contour comes from the server (octave-error-free), so the resulting
-   *  match is the trustworthy signal — it replaces the in-browser one and is the
+   *  match is the trustworthy signal, it replaces the in-browser one and is the
    *  only tone allowed to touch scheduling. */
   #applyServerTone(card: Card, tone: ServerTone | null) {
     this.serverTone = tone;
@@ -833,7 +833,7 @@ export class ToneCoachController {
       const windowed = assessmentWindow(frames);
       this.toneAssessment = assessToneContours(card.pinyin, windowed);
       // Score the take against the native reference clip's pitch contour when we
-      // have one — the honest, browser-independent signal that works without any
+      // have one, the honest, browser-independent signal that works without any
       // speech-recognition API.
       const reference = this.#referenceContour(card);
       if (reference) {

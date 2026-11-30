@@ -68,7 +68,7 @@ export class PracticeSession {
   attempted = $derived(this.cards.filter((card) => (this.reviewState[card.id]?.attempts ?? 0) > 0).length);
   dueCount = $derived(this.cards.filter((card) => this.due(card)).length);
   newCount = $derived(this.cards.filter((card) => (this.reviewState[card.id]?.attempts ?? 0) === 0).length);
-  /** Seen cards that are due again — genuine weak spots for "Strengthen". */
+  /** Seen cards that are due again, genuine weak spots for "Strengthen". */
   weakCount = $derived(this.cards.filter((card) => (this.reviewState[card.id]?.attempts ?? 0) > 0 && this.due(card)).length);
   /**
    * Cards planned for this session: the batch target, capped by what the

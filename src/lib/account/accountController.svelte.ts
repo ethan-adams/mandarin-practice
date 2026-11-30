@@ -1,7 +1,7 @@
 // UI-facing state for accounts + server-owned progress. Mirrors the old
 // SyncController's shape (status/message/onApplied reload) but backed by
 // mandarin-api accounts instead of an encrypted sync code. Owns no progress data
-// itself — it reconciles localStorage with the account and asks the app to
+// itself, it reconciles localStorage with the account and asks the app to
 // re-hydrate via onApplied.
 
 import { AuthExpiredError, login, register, syncProgress } from './progressClient';
@@ -51,7 +51,7 @@ export class AccountController {
   async #authenticate(fn: () => Promise<{ token: string; email: string }>): Promise<void> {
     if (!this.available) {
       this.status = 'error';
-      this.message = 'Accounts aren’t available right now — your progress is still saved on this device.';
+      this.message = 'Accounts aren’t available right now. Your progress is still saved on this device.';
       return;
     }
     this.status = 'working';
