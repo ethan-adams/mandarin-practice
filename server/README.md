@@ -1,42 +1,59 @@
 # mandarin-api
 
-Server-owned backend for Mandarin Practice — content, accounts, progress, and
-speech transcription. Runs on the Lightsail box (`portfolio-backend`) beside other
-services via docker-compose, reusing that box's Postgres. See `../VISION.md`
-(2026-08-20 pivot) and `../docs/BUILD-PLAN.md`.
+The backend for Mandarin Practice: content, accounts, progress, and speech
+checking (word recognition plus a per-syllable tone verdict). FastAPI on Python
+3.11+, Postgres through SQLAlchemy and asyncpg. It runs as a docker-compose
+service on a small Lightsail box (2 vCPU, 2 GB RAM) and reuses the Postgres
+already there. See `../VISION.md` and `../docs/BUILD-PLAN.md` for the history.
 
 ## Local dev
 
 ```sh
 cd server
 uv venv && source .venv/bin/activate
-uv pip install -e ".[dev]"          # add ,transcribe to test the whisper path
+uv pip install -e ".[dev]"          # add ,transcribe to run the real whisper path
 uvicorn app.main:app --reload       # http://localhost:8000/health
 pytest
 ```
 
-No Postgres needed for the health check. Content/auth/progress phases add a local
-Postgres (`MANDARIN_DATABASE_URL`).
+The tests need no Postgres (they use SQLite through aiosqlite) and no
+faster-whisper (the transcriber and tone analyzer are injected, so tests swap in
+fakes). Running the real content, auth, and progress routes locally needs a
+Postgres at `MANDARIN_DATABASE_URL`.
 
 ## Config (env, `MANDARIN_` prefix)
 
 | var | default | notes |
 |-----|---------|-------|
-| `MANDARIN_DATABASE_URL` | local Postgres | reuse the box's Postgres, `mandarin` DB |
-| `MANDARIN_SESSION_SECRET` | dev-only | **must** be set on the box |
+| `MANDARIN_DATABASE_URL` | local Postgres | a `mandarin` database in the box's Postgres |
+| `MANDARIN_SESSION_SECRET` | dev-only | **must** be set in production |
 | `MANDARIN_CORS_ORIGINS` | localhost:5173 | comma-separated app origins |
-| `MANDARIN_WHISPER_MODEL` | `base` | `tiny` if the 2 GB box is tight |
+| `MANDARIN_CORS_ORIGIN_REGEX` | empty | extra origins, such as Vercel previews |
+| `MANDARIN_WHISPER_MODEL` | `base` | `tiny` if RAM is tight |
 
-## Deploy (once SSH access exists)
+## Deploy
 
-1. Get the repo onto the box; `createdb -U postgres mandarin` in the existing PG.
-2. Merge `docker-compose.fragment.yml` into the box's compose; set secrets.
-3. Add a 2 GB swapfile (Whisper RAM safety net).
-4. Front `mandarin-api` with the existing reverse proxy over HTTPS.
+- `deploy/box-deploy.sh` (run on the box with sudo) creates the `mandarin`
+  database in the existing Postgres container if needed, builds the image,
+  generates a session secret on first run, starts the container on the box's
+  docker network, waits for `/health`, seeds the deck, and checks it.
+- `deploy/box-expose.sh` adds a Caddy site for the public subdomain, which gets
+  a Let's Encrypt certificate once DNS points at the box.
+- `docker-compose.fragment.yml` is the same service written as a compose entry,
+  for a box that manages services with one compose file.
+
+Whisper borrows a few hundred MB per request, so give the box a 2 GB swapfile
+as a safety net.
 
 ## Endpoints
 
-- `GET /health` — liveness. *(Phase 0, done.)*
-- `GET /v1/content` — deck payload from Postgres. *(Phase 1.)*
-- `POST /v1/transcribe` — clip → faster-whisper → text. *(Phase 2.)*
-- `POST /v1/auth/*`, `GET|PUT /v1/progress` — accounts + server progress. *(Phase 3.)*
+- `GET /health`: liveness.
+- `GET /v1/content`: the deck (units, lessons, cards) from Postgres.
+- `POST /v1/transcribe`: a short audio clip in, recognized text out. If the
+  form also carries the card's expected tones, the response adds a per-syllable
+  tone verdict from the same whisper pass.
+- `POST /v1/auth/register`, `POST /v1/auth/login`, `GET /v1/auth/me`: email and
+  password accounts (argon2id hashes, signed session tokens).
+- `GET /v1/progress`, `PUT /v1/progress`: the account's progress snapshot.
+  A PUT merges with what the server has (the more-progressed card wins), so two
+  devices never overwrite each other.

@@ -1,4 +1,4 @@
-# mandarin-api — runs on a shared Lightsail box (docker-compose).
+# mandarin-api: runs on a small Lightsail box as a docker-compose service.
 # faster-whisper (the `transcribe` extra) is installed here for the live service;
 # the model is downloaded lazily at runtime and cached in a mounted volume.
 FROM python:3.11-slim

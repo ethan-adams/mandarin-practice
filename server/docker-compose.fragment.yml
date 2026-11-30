@@ -15,7 +15,7 @@
       - postgres
     volumes:
       - whisper_models:/root/.cache/huggingface   # cache model weights across restarts
-    # No host port; front it with the existing reverse proxy (Traefik/Caddy) like the other services on the box.
+    # No host port; front it with the existing reverse proxy (Traefik/Caddy) like the other services.
 
 # volumes:
 #   whisper_models:

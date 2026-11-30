@@ -44,5 +44,5 @@ app.include_router(progress.router)
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    """Liveness probe. Returns a `{status, service}` shape."""
+    """Liveness probe: `{status, service, version}`."""
     return {"status": "ok", "service": "mandarin-api", "version": __version__}
