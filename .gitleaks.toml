@@ -1,0 +1,10 @@
+# gitleaks config: the default rules, plus one allowlist for browser storage key
+# names (strings like 'mandarin-practice-days-v1'), which the generic-api-key
+# rule mistakes for secrets.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "localStorage key names are not secrets"
+regexTarget = "line"
+regexes = ['''(?i)(storage_?key|_key)\s*=\s*'mandarin-[a-z0-9-]+';?\s*$''']

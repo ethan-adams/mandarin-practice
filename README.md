@@ -127,7 +127,10 @@ npm run build                 # production build into dist/
 ```
 
 GitHub Actions runs all of these on every push and pull request
-(`.github/workflows/ci.yml`).
+(`.github/workflows/ci.yml`), along with a gitleaks secret scan. CodeQL and
+Dependabot cover code scanning and dependency updates. See
+[SECURITY.md](SECURITY.md) for how to report a problem and what limits the API
+enforces.
 
 ## Running the evals
 
