@@ -24,7 +24,8 @@ schedules the card with spaced repetition.
   across devices.
 
 The deck has 3,222 cards in 119 lessons: HSK 1 to 3 (2,209 words) plus a
-29-lesson unit built from the author's tutoring lesson notes by `factory/`.
+29-lesson unit of conversation sentences built from the author's lesson notes
+by `factory/`.
 
 ## Architecture
 

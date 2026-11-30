@@ -57,9 +57,14 @@ describe('optional speechPhonemes: corpus loading', () => {
     expect(loaded.cards.length).toBeGreaterThan(1000);
     // A prebuilt-audio corpus: not one card carries neural phonemes.
     expect(loaded.cards.every((card: Card) => card.speechPhonemes === undefined)).toBe(true);
-    // HSK levels in order, then the Preply tutor-lesson track.
-    expect(loaded.units?.map((unit) => unit.title)).toEqual(['HSK 1', 'HSK 2', 'HSK 3', 'Preply Tutoring']);
+    // HSK levels in order, then the conversation unit.
+    expect(loaded.units?.map((unit) => unit.title)).toEqual(['HSK 1', 'HSK 2', 'HSK 3', 'Conversation sentences']);
     expect(loaded.units?.every((unit) => unit.lessons.length > 0)).toBe(true);
+    // Lesson ids and titles stay neutral: no personal file names or dates.
+    const lessonIds = new Set(loaded.cards.map((card: Card) => card.lessonId));
+    expect([...lessonIds].some((id) => /^Ethan_|\d{6}/.test(id))).toBe(false);
+    const titles = loaded.units?.flatMap((unit) => unit.lessons.map((lesson) => lesson.title)) ?? [];
+    expect(titles.some((title) => /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d/.test(title))).toBe(false);
   });
 
   it('still throws when the corpus file is absent, so the caller can fall back to the demo deck', async () => {

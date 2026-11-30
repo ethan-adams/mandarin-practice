@@ -42,7 +42,7 @@ export class PracticeSession {
   currentIndex = $state(0);
   showAnswer = $state(false);
   /** When set, practice is scoped to these lesson ids (one lesson, a whole HSK
-   * level, or the Preply track). Null means the whole deck. */
+   * level, or the conversation unit). Null means the whole deck. */
   scopeLessons = $state<Set<string> | null>(null);
   /** Human label for the current scope, shown in the sidebar. */
   scopeLabel = $state('');

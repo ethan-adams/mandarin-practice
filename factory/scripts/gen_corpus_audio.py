@@ -9,7 +9,7 @@ instead of synthesizing on the fly. See ../../VISION.md ("Prebuilt stored audio"
 
 Clip keys are content-addressed by (voice, text), so runs are incremental: only
 new/changed strings are generated, and the whole thing is safe to re-run after
-the Preply track is merged in.
+the conversation unit is merged in.
 
 Usage (from factory/):
   uv run --extra edge python scripts/gen_corpus_audio.py generate [--limit N] [--concurrency 8]
