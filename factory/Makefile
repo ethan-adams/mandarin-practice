@@ -1,4 +1,4 @@
-.PHONY: doctor ingest extract expand validate today stats practice speak website test
+.PHONY: doctor ingest extract expand validate today stats practice speak test
 
 doctor:
 	uv run mandarin doctor
@@ -21,9 +21,6 @@ today:
 speak:
 	uv run mandarin speak
 
-website:
-	python3 -m http.server 5173
-
 stats:
 	uv run mandarin stats
 
@@ -32,4 +29,3 @@ practice:
 
 test:
 	uv run python -m unittest discover -s tests
-	node --test website/pronunciation.test.mjs

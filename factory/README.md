@@ -85,10 +85,9 @@ uv run mandarin session build --latest --limit 10 --speed slow
 ```
 
 Session manifests are written under `lessons/audio/sessions/<session-id>/`.
-The default session id is `latest`, so the website can load
-`lessons/audio/sessions/latest/session.json` automatically. Session manifests
-include normal and slow Mandarin answer audio variants so the website can switch
-speed without relying only on browser playback-rate changes.
+The default session id is `latest`. Session manifests include normal and slow
+Mandarin answer audio variants, so a player can switch speed without relying
+only on browser playback-rate changes.
 
 By default, `speak` rotates Mandarin voice profiles across answers when macOS
 has multiple Chinese voices installed. Install additional Mandarin voices in
@@ -104,19 +103,7 @@ The `--tts-backend azure` option is reserved for the official Azure Speech path.
 Until Azure credentials and quota handling are added, it reports the missing
 configuration and falls back to `say`.
 
-## Local Website
-
-Run the static practice dashboard from the repo root:
-
-```bash
-make website
-```
-
-Then open `http://localhost:5173/website/`. The page includes the Edge backend
-setup command and a phone-sized session player that uses your local
-`lessons/audio/sessions/latest/session.json` manifest when it exists. Lesson
-audio and session files are intentionally not committed, so a fresh clone still
-opens cleanly before any local session is generated.
+## More
 
 For planned phone practice, Preply import automation, higher-quality audio,
 speed controls, and pronunciation feedback, see [docs/ROADMAP.md](docs/ROADMAP.md).
