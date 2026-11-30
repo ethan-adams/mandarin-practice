@@ -41,7 +41,7 @@ Browser (Svelte 5 + Vite, on Vercel)
 | --- | --- | --- |
 | Web app | `src/` | Svelte 5, TypeScript. Session flow, scheduler, auto-judge, character views. Falls back to the bundled deck in `public/` when the API is not set or not reachable. |
 | API server | `server/` | FastAPI, SQLAlchemy, asyncpg. Content, accounts (argon2id), progress merge, transcription, and tone. See [server/README.md](server/README.md). |
-| Audio Worker | `backend/` | Cloudflare Worker that serves the prebuilt clips from R2. It also holds an older encrypted-sync route and a read-only `Character` GraphQL API. |
+| Audio Worker | `backend/` | Cloudflare Worker that serves the prebuilt clips from R2, plus a read-only `Character` GraphQL API. |
 | Eval harness | `eval/` | Offline scripts that score the tone model and the word check against labeled native audio and write scorecards. |
 | Content pipeline | `factory/`, `scripts/` | Offline tools: turn lesson PDFs into cards, generate audio clips and reference pitch contours, and build the HSK deck, dictionary, example sentences, and stroke data. |
 
