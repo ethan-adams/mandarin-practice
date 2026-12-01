@@ -8,6 +8,7 @@ gets its own counters and the effective limits multiply by the worker count.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import math
 import time
 from collections import deque
@@ -112,7 +113,22 @@ class ConcurrencyGate:
 
 
 def client_ip(request: Request) -> str:
-    """The caller's IP. Behind the reverse proxy this is the forwarded address,
-    because uvicorn's proxy-headers support rewrites request.client (see
-    FORWARDED_ALLOW_IPS in the Dockerfile)."""
-    return request.client.host if request.client else "unknown"
+    """The caller's IP, as the key for per-IP limits. Behind the reverse proxy
+    this is the forwarded address, because uvicorn's proxy-headers support
+    rewrites request.client (see FORWARDED_ALLOW_IPS in the Dockerfile)."""
+    return ip_key(request.client.host if request.client else "unknown")
+
+
+def ip_key(host: str) -> str:
+    """One rate-limit key per IPv4 address or per IPv6 /64. A single home or
+    server connection is handed a whole /64, so counting each IPv6 address on
+    its own would give one caller an endless supply of fresh limits."""
+    try:
+        ip = ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return host
+    if ip.version == 6:
+        if ip.ipv4_mapped is not None:
+            return str(ip.ipv4_mapped)
+        return str(ipaddress.ip_network((int(ip) >> 64 << 64, 64)))
+    return str(ip)

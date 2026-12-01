@@ -19,7 +19,7 @@ from .routers import auth, content, progress, transcribe
 
 settings = get_settings()
 check_production(settings)
-IS_PRODUCTION = settings.env == "production"
+IS_PRODUCTION = settings.is_production
 
 
 @asynccontextmanager

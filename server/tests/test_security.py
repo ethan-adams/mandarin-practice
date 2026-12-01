@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.audio_decode import ClipTooLong
 from app.config import Settings, check_production, get_settings
-from app.limits import Busy, ConcurrencyGate, SlidingWindowLimiter
+from app.limits import Busy, ConcurrencyGate, SlidingWindowLimiter, ip_key
 from app.main import app
 from app.routers import auth as auth_routes
 from app.routers import transcribe as transcribe_routes
@@ -146,6 +146,52 @@ def test_sliding_window_frees_up_after_the_window():
     assert lim.hit("other", now=2) is None  # keys are independent
 
 
+def test_ipv6_addresses_in_one_64_share_a_rate_limit_key():
+    # One connection owns a whole /64. Keying on the full address let a caller
+    # rotate addresses and never meet a per-IP limit.
+    assert ip_key("2001:db8:1:2::1") == ip_key("2001:db8:1:2:ffff:ffff:ffff:fffe")
+    assert ip_key("2001:db8:1:2::1") != ip_key("2001:db8:1:3::1")
+    assert ip_key("::ffff:203.0.113.9") == ip_key("203.0.113.9")
+    assert ip_key("203.0.113.9") != ip_key("203.0.113.10")
+    assert ip_key("unknown") == "unknown"
+
+    lim = SlidingWindowLimiter(limit=1, window_s=60)
+    assert lim.hit(ip_key("2001:db8:1:2::1"), now=0) is None
+    assert lim.hit(ip_key("2001:db8:1:2::2"), now=1) is not None
+
+
+def _forwarded_allow_ips() -> str:
+    from pathlib import Path
+
+    dockerfile = Path(__file__).resolve().parents[1] / "Dockerfile"
+    line = next(l for l in dockerfile.read_text().splitlines() if l.startswith("ENV FORWARDED_ALLOW_IPS="))
+    return line.split("=", 1)[1]
+
+
+def test_forwarded_header_from_the_caller_is_not_trusted():
+    # With FORWARDED_ALLOW_IPS=* uvicorn took the first address in
+    # X-Forwarded-For, which is whatever the caller sent when the proxy appends.
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    async def seen(forwarded_for: str) -> str:
+        out = {}
+
+        async def inner(scope, receive, send):
+            out["host"] = scope["client"][0]
+
+        scope = {
+            "type": "http",
+            "scheme": "http",
+            "client": ("172.18.0.5", 4321),  # the proxy on the docker network
+            "headers": [(b"x-forwarded-for", forwarded_for.encode())],
+        }
+        await ProxyHeadersMiddleware(inner, trusted_hosts=_forwarded_allow_ips())(scope, None, None)
+        return out["host"]
+
+    assert asyncio.run(seen("203.0.113.9")) == "203.0.113.9"
+    assert asyncio.run(seen("198.51.100.77, 203.0.113.9")) == "203.0.113.9"
+
+
 # --- accounts ---------------------------------------------------------------------
 
 
@@ -183,6 +229,16 @@ def test_production_refuses_dev_or_short_secret():
         check_production(Settings(env="production", session_secret="short"))
     check_production(Settings(env="production", session_secret="x" * 64))
     check_production(Settings(env="development"))  # dev defaults are fine locally
+
+
+def test_misspelled_env_is_treated_as_production():
+    # "Production" or "prod" used to skip the checks and accept the dev secret.
+    for env in ("Production", "prod", "staging", ""):
+        assert Settings(env=env).is_production
+        with pytest.raises(RuntimeError):
+            check_production(Settings(env=env))
+    for env in ("development", "dev", "test"):
+        assert not Settings(env=env).is_production
 
 
 def test_cors_allows_only_listed_origins(client):

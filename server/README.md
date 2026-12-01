@@ -40,14 +40,18 @@ Abuse limits, all overridable with the same prefix (see `app/config.py`):
 | speech check, guests | 30 per IP per 10 minutes |
 | speech check, signed in | 120 per account per 10 minutes |
 | whisper runs at once | 1, with up to 4 more waiting 15 s; the rest get 429 |
-| clip | 1 MB and 15 s of audio (413 past either) |
+| clip | 1 MB and 15 s of audio (413 past either), WebM, Ogg, MP4, or WAV only |
 | login | 10 per IP and 10 per email per 5 minutes |
 | sign up | 5 per IP per hour |
 | request body | 4 MB |
+| progress snapshot | 1 MB after the merge (413 past it) |
+| progress saves | 300 per account per 10 minutes |
 
 The limits live in memory, so the server runs one uvicorn worker. Rate limits
-key on the client IP from `X-Forwarded-For`, which uvicorn trusts because the
-container has no published port (`FORWARDED_ALLOW_IPS=*` in the Dockerfile).
+key on the client IP from `X-Forwarded-For` (one key per IPv4 address or IPv6
+/64). uvicorn only believes that header from a proxy on a private address
+(`FORWARDED_ALLOW_IPS` in the Dockerfile) and skips any address the caller put
+in the header itself.
 
 ## Deploy
 
