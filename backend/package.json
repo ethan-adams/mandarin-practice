@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20240909.0",
-    "graphql": "^16.14.2",
+    "graphql": "^17.1.0",
     "typescript": "~5.9.3",
     "wrangler": "^3.78.0"
   }
