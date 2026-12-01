@@ -3,7 +3,7 @@ name = "mandarin-lesson-practice"
 version = "0.1.0"
 description = "Turn Mandarin tutor lesson PDFs into call/response practice."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
     "numpy>=2.0.2",
 ]
