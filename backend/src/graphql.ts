@@ -8,7 +8,7 @@
 // and `_service { sdl }` so a router can fetch the SDL for composition. Full
 // `_entities` resolution is the next increment (see ../../VISION.md, roadmap 2).
 
-import { buildSchema, graphql, type ExecutionResult } from 'graphql';
+import { buildSchema, graphql, parse, visit, type ExecutionResult } from 'graphql';
 import corpusData from './corpus.json';
 
 type Character = { hanzi: string; pinyin: string; glossEn: string; hsk: number | null; lessonId: string };
@@ -92,7 +92,34 @@ function json(status: number, body: unknown): Response {
   });
 }
 
+// Abuse limits. The API is public and unauthenticated, so one request must stay
+// cheap: without these, a 25 KB query of aliased `characters` lists returned
+// about 20 MB. Real queries are a few hundred characters.
+export const MAX_BODY_BYTES = 16 * 1024;
+export const MAX_QUERY_CHARS = 2000;
+export const MAX_QUERY_TOKENS = 400;
+export const MAX_LIST_FIELDS = 3; // `characters` and `_entities` selections per request
+
+/** Why a query is refused, or null when it is within the limits. */
+function overLimit(source: string): string | null {
+  if (source.length > MAX_QUERY_CHARS) return 'query too long';
+  let lists = 0;
+  try {
+    visit(parse(source, { maxTokens: MAX_QUERY_TOKENS, noLocation: true }), {
+      Field(node) {
+        if (node.name.value === 'characters' || node.name.value === '_entities') lists += 1;
+      },
+    });
+  } catch (err) {
+    // A plain syntax error goes on to graphql() for its usual error response.
+    return err instanceof Error && err.message.includes('Document contains more th') ? 'query too complex' : null;
+  }
+  return lists > MAX_LIST_FIELDS ? 'query too complex' : null;
+}
+
 async function run(source: string, variableValues?: Record<string, unknown> | null, operationName?: string | null): Promise<Response> {
+  const refused = overLimit(source);
+  if (refused) return json(400, { error: refused });
   const result: ExecutionResult = await graphql({
     schema,
     source,
@@ -115,12 +142,44 @@ export async function handleGraphQL(request: Request): Promise<Response> {
   }
   if (request.method !== 'POST') return json(405, { error: 'method not allowed' });
 
-  let body: { query?: unknown; variables?: unknown; operationName?: unknown };
+  const text = await readCapped(request, MAX_BODY_BYTES);
+  if (text === null) return json(413, { error: 'request body too large' });
+  let body: { query?: unknown; variables?: unknown; operationName?: unknown } | null;
   try {
-    body = (await request.json()) as typeof body;
+    body = JSON.parse(text) as typeof body;
   } catch {
     return json(400, { error: 'invalid JSON' });
   }
-  if (typeof body.query !== 'string') return json(400, { error: 'missing query' });
-  return run(body.query, (body.variables as Record<string, unknown> | null) ?? null, (body.operationName as string | null) ?? null);
+  if (typeof body !== 'object' || body === null || typeof body.query !== 'string') {
+    return json(400, { error: 'missing query' });
+  }
+  const { variables, operationName } = body;
+  if (variables != null && (typeof variables !== 'object' || Array.isArray(variables))) {
+    return json(400, { error: 'variables must be an object' });
+  }
+  if (operationName != null && typeof operationName !== 'string') {
+    return json(400, { error: 'operationName must be a string' });
+  }
+  return run(body.query, (variables as Record<string, unknown> | null) ?? null, operationName ?? null);
+}
+
+/** Read the body as text, or null once it passes `maxBytes`. Counts bytes as
+ *  they arrive, so a body with no Content-Length is cut off too. */
+async function readCapped(request: Request, maxBytes: number): Promise<string | null> {
+  if (Number(request.headers.get('content-length') ?? 0) > maxBytes) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let received = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    received += value.byteLength;
+    if (received > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
 }
