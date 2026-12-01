@@ -13,6 +13,29 @@ import numpy as np
 
 TARGET_SR = 16_000  # plenty for F0 <= 400 Hz; matches Whisper's rate
 
+# The only containers a browser recorder sends: WebM or Matroska, Ogg, MP4, WAV.
+# ffmpeg would otherwise accept any of its demuxers, and some of those (SDP,
+# RTSP, playlists) are text files that tell it to open sockets or other URLs.
+ALLOWED_DEMUXERS = "matroska,webm,ogg,mov,mp4,m4a,3gp,3g2,mj2,wav"
+
+
+class UnsupportedContainer(ValueError):
+    """The upload is not one of the audio containers the recorder produces."""
+
+
+def check_container(data: bytes) -> None:
+    """Raise UnsupportedContainer unless the bytes start like WebM/Matroska,
+    Ogg, MP4, or WAV. Runs before ffmpeg sees the upload."""
+    head = data[:12]
+    if (
+        head.startswith(b"\x1a\x45\xdf\xa3")  # EBML: WebM, Matroska
+        or head.startswith(b"OggS")
+        or (head.startswith(b"RIFF") and head[8:12] == b"WAVE")
+        or head[4:8] == b"ftyp"  # MP4 (Safari records audio/mp4)
+    ):
+        return
+    raise UnsupportedContainer("unsupported audio container")
+
 
 class ClipTooLong(ValueError):
     """The decoded audio runs past the allowed duration."""
@@ -26,9 +49,12 @@ def decode_to_mono(
     decoded audio passes `max_seconds` (so a small but very long file can't make
     the box decode minutes of audio)."""
     max_samples = int(max_seconds * target_sr) if max_seconds else None
+    check_container(data)
     import av  # heavy; lazy
 
-    with av.open(io.BytesIO(data)) as container:
+    # format_whitelist makes ffmpeg itself refuse any other demuxer, in case its
+    # probe disagrees with the check above.
+    with av.open(io.BytesIO(data), options={"format_whitelist": ALLOWED_DEMUXERS}) as container:
         stream = next((s for s in container.streams if s.type == "audio"), None)
         if stream is None:
             raise ValueError("no audio stream in clip")
