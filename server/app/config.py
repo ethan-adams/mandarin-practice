@@ -32,7 +32,8 @@ class Settings(BaseSettings):
     whisper_model: str = "base"
     whisper_compute_type: str = "int8"  # CPU-friendly, small footprint
 
-    # "production" turns on the startup checks below and hides the API docs.
+    # Anything other than a development name is production: it turns on the
+    # startup checks below and hides the API docs. A typo fails safe.
     env: str = "development"
 
     # --- Abuse limits (see app/limits.py) --------------------------------------
@@ -59,17 +60,29 @@ class Settings(BaseSettings):
     # Whole-request body cap (progress snapshots are well under 1 MB).
     max_body_bytes: int = 4 * 1024 * 1024
 
+    # Progress. The full deck with every card reviewed is about 400 KB of JSON.
+    # The cap is on the merged snapshot, because the merge is a union and would
+    # otherwise let one account grow its row on every save.
+    max_snapshot_bytes: int = 1024 * 1024
+    progress_save_limit: int = 300  # per account per window (the app saves at most every 4 s)
+    progress_save_window_s: int = 600
+
+    @property
+    def is_production(self) -> bool:
+        return self.env.strip().lower() not in DEV_ENVS
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 DEV_SESSION_SECRET = "dev-only-not-secret"
+DEV_ENVS = {"development", "dev", "test"}
 
 
 def check_production(settings: Settings) -> None:
     """Refuse to start in production with an unsafe config."""
-    if settings.env != "production":
+    if not settings.is_production:
         return
     secret = settings.session_secret
     if secret == DEV_SESSION_SECRET or len(secret) < 32:

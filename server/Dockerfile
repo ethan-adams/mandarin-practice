@@ -19,9 +19,11 @@ COPY scripts ./scripts
 ENV WHISPER_MODEL=base
 ENV MANDARIN_ENV=production
 # Trust X-Forwarded-For so rate limits see the real client IP, not the proxy.
-# Safe only because the container publishes no host port: the reverse proxy on
-# the private docker network is the only thing that can reach it.
-ENV FORWARDED_ALLOW_IPS=*
+# Only private addresses are trusted as proxies (the reverse proxy sits on the
+# private docker network). uvicorn then takes the last address in the header
+# that is not a proxy, so a value the caller sent itself is never used, even
+# if the proxy appends to the header.
+ENV FORWARDED_ALLOW_IPS=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1
 EXPOSE 8000
 
 # One worker on purpose: the rate limits and the whisper gate live in memory.

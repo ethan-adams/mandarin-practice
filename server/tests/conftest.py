@@ -22,6 +22,7 @@ def _fresh_limits():
     """Every test starts with empty rate-limit counters and free gates, so
     tests don't spend each other's budget (all TestClient calls share one IP)."""
     from app.routers import auth as auth_routes
+    from app.routers import progress as progress_routes
     from app.routers import transcribe as transcribe_routes
 
     factories = [
@@ -32,6 +33,7 @@ def _fresh_limits():
         transcribe_routes.guest_limiter,
         transcribe_routes.user_limiter,
         transcribe_routes.whisper_gate,
+        progress_routes.save_limiter,
     ]
     for factory in factories:
         factory.cache_clear()

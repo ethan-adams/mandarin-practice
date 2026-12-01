@@ -50,15 +50,39 @@ def merge_snapshots(a: dict | None, b: dict | None) -> dict | None:
     }
 
 
-def is_snapshot(value: object) -> bool:
+MAX_CARD_ID_CHARS = 128
+MAX_DATE_CHARS = 64
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_card(value: object) -> bool:
+    """A card state the merge can compare: `attempts` is a number and `due` is a
+    string whenever they are present."""
     if not isinstance(value, dict):
         return False
+    attempts, due = value.get("attempts"), value.get("due")
+    return (attempts is None or _is_number(attempts)) and (due is None or isinstance(due, str))
+
+
+def is_snapshot(value: object) -> bool:
+    """Shape guard. Everything the merge compares or sorts is type checked
+    here, so a bad snapshot is a 422 and can never be stored and then break
+    every later merge for that account."""
+    if not isinstance(value, dict):
+        return False
+    updated, review, days = value.get("updatedAt"), value.get("reviewState"), value.get("practiceDays")
     return (
         value.get("v") == SNAPSHOT_VERSION
-        and isinstance(value.get("updatedAt"), str)
-        and isinstance(value.get("reviewState"), dict)
-        and isinstance(value.get("practiceDays"), list)
-        and isinstance(value.get("listeningCount"), (int, float))
+        and isinstance(updated, str)
+        and len(updated) <= MAX_DATE_CHARS
+        and isinstance(review, dict)
+        and all(len(cid) <= MAX_CARD_ID_CHARS and _is_card(card) for cid, card in review.items())
+        and isinstance(days, list)
+        and all(isinstance(d, str) and len(d) <= MAX_DATE_CHARS for d in days)
+        and _is_number(value.get("listeningCount"))
         and isinstance(value.get("listeningResults"), list)
         and isinstance(value.get("pronunciationEvidence"), list)
     )
