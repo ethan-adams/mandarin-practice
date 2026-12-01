@@ -30,6 +30,10 @@ curl -s localhost:8787/graphql -H 'content-type: application/json' \
   -d '{"query":"{ course { characterCount hskLevels } character(hanzi:\"爱\"){ pinyin glossEn hsk } }"}'
 ```
 
+The GraphQL route is public, so each request is kept small: a 16 KB body, a
+2,000 character query of at most 400 tokens, and at most three `characters` or
+`_entities` selections. Anything over a limit gets a 400 or 413.
+
 The handlers are also unit tested from the app's Vitest suite
 (`../tests/backendAudio.test.ts`, `../tests/backendGraphql.test.ts`).
 
