@@ -4,8 +4,10 @@
 # re-running overwrites, which is a no-op for content-addressed keys.
 set -uo pipefail
 
-CORPUS_DIR="/Users/ethanadams/dev/mandarin-practice/factory/lessons/audio/corpus"
-WRANGLER="/Users/ethanadams/dev/mandarin-practice/backend/node_modules/.bin/wrangler"
+# Paths come from where this script lives, so no machine-specific path is checked in.
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+CORPUS_DIR="$REPO/factory/lessons/audio/corpus"
+WRANGLER="$REPO/backend/node_modules/.bin/wrangler"
 PAR="${1:-6}"
 
 cd "$CORPUS_DIR" || exit 1
