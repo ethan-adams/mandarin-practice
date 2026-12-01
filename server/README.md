@@ -44,7 +44,7 @@ Abuse limits, all overridable with the same prefix (see `app/config.py`):
 | login | 10 per IP and 10 per email per 5 minutes |
 | sign up | 5 per IP per hour |
 | request body | 4 MB |
-| progress snapshot | 1 MB after the merge (413 past it) |
+| progress snapshot | 4 MB after the merge (413 past it) |
 | progress saves | 300 per account per 10 minutes |
 
 The limits live in memory, so the server runs one uvicorn worker. Rate limits

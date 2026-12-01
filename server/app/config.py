@@ -60,10 +60,12 @@ class Settings(BaseSettings):
     # Whole-request body cap (progress snapshots are well under 1 MB).
     max_body_bytes: int = 4 * 1024 * 1024
 
-    # Progress. The full deck with every card reviewed is about 400 KB of JSON.
-    # The cap is on the merged snapshot, because the merge is a union and would
-    # otherwise let one account grow its row on every save.
-    max_snapshot_bytes: int = 1024 * 1024
+    # Progress. The full deck with every card reviewed is about 400 KB of JSON,
+    # and the history lists grow with use. The cap is on the merged snapshot,
+    # because the merge is a union and would otherwise let one account grow its
+    # row on every save. It matches the body cap, so a snapshot the client could
+    # already send in one request is never refused.
+    max_snapshot_bytes: int = 4 * 1024 * 1024
     progress_save_limit: int = 300  # per account per window (the app saves at most every 4 s)
     progress_save_window_s: int = 600
 
