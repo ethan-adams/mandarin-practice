@@ -65,16 +65,22 @@ docker run --rm --network "$NET" \
 
 echo "== 7. validate internally =="
 docker exec "$NAME" python - <<'PY'
-import json, urllib.request
+import json, urllib.error, urllib.request
 b = "http://localhost:8000"
 h = json.loads(urllib.request.urlopen(b + "/health").read())
 print("HEALTH:", h)
 c = json.loads(urllib.request.urlopen(b + "/v1/content").read())
 print("CONTENT: card_count=%s lesson_count=%s units=%d cards=%d"
       % (c.get("card_count"), c.get("lesson_count"), len(c.get("units") or []), len(c.get("cards") or [])))
-api = json.loads(urllib.request.urlopen(b + "/openapi.json").read())
-print("ROUTES:", sorted(api["paths"].keys()))
-assert "/v1/transcribe" in api["paths"], "transcribe route missing"
+# The schema is hidden in production, so probe the route instead: an empty
+# POST should be refused for its body, not answered with 404.
+try:
+    urllib.request.urlopen(urllib.request.Request(b + "/v1/transcribe", data=b"", method="POST"))
+    status = 200
+except urllib.error.HTTPError as e:
+    status = e.code
+print("TRANSCRIBE PROBE:", status)
+assert status != 404, "transcribe route missing"
 assert (c.get("cards") and len(c["cards"]) > 3000), "content not seeded"
 print("VALIDATION: PASS")
 PY
