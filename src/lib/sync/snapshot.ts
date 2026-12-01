@@ -40,6 +40,13 @@ function readJson<T>(storage: StorageLike, key: string, fallback: T): T {
   }
 }
 
+/** Like readJson, but anything that isn't a list comes back as the fallback, so
+ *  one bad value can't make the server reject the whole snapshot. */
+function readList(storage: StorageLike, key: string): unknown[] {
+  const value = readJson<unknown>(storage, key, []);
+  return Array.isArray(value) ? value : [];
+}
+
 /** Gather the current on-device progress into one snapshot. */
 export function collectSnapshot(storage: StorageLike, now = new Date().toISOString()): ProgressSnapshot {
   const reviewRaw = storage.getItem(REVIEW_STORAGE_KEY) ?? storage.getItem(LEGACY_REVIEW_STORAGE_KEY);
@@ -54,10 +61,10 @@ export function collectSnapshot(storage: StorageLike, now = new Date().toISOStri
     v: SNAPSHOT_VERSION,
     updatedAt: now,
     reviewState,
-    practiceDays: readJson<string[]>(storage, PRACTICE_DAYS_KEY, []),
-    listeningResults: readJson<unknown[]>(storage, listeningStorageKey, []),
+    practiceDays: readList(storage, PRACTICE_DAYS_KEY) as string[],
+    listeningResults: readList(storage, listeningStorageKey),
     listeningCount: Number.isFinite(listeningCountRaw) ? listeningCountRaw : 0,
-    pronunciationEvidence: readJson<unknown[]>(storage, pronunciationEvidenceStorageKey, []),
+    pronunciationEvidence: readList(storage, pronunciationEvidenceStorageKey),
   };
 }
 

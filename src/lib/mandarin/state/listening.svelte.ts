@@ -3,7 +3,7 @@
 // objective (you picked the card that was played), so there is no self-rating.
 import { buildListeningRound, isRoundCorrect, type ListeningRound } from '../../utils/mandarinListening';
 import type { Card } from '../logic/deck';
-import { listeningCountStorageKey, listeningStorageKey } from './storageKeys';
+import { listeningCorrectStorageKey, listeningCountStorageKey, readListeningCorrect } from './storageKeys';
 
 export class ListeningStore {
   pool = $state<Card[]>([]);
@@ -23,9 +23,8 @@ export class ListeningStore {
 
   load() {
     const storedCompleted = Number(localStorage.getItem(listeningCountStorageKey));
-    const storedCorrect = Number(localStorage.getItem(listeningStorageKey));
     this.completed = Number.isSafeInteger(storedCompleted) && storedCompleted >= 0 ? storedCompleted : 0;
-    this.correct = Number.isSafeInteger(storedCorrect) && storedCorrect >= 0 ? storedCorrect : 0;
+    this.correct = readListeningCorrect(localStorage);
   }
 
   /** Point the drill at a set of cards. Keeps the current round if one is live,
@@ -42,7 +41,7 @@ export class ListeningStore {
     this.completed += 1;
     if (correct) this.correct += 1;
     localStorage.setItem(listeningCountStorageKey, String(this.completed));
-    localStorage.setItem(listeningStorageKey, String(this.correct));
+    localStorage.setItem(listeningCorrectStorageKey, String(this.correct));
   }
 
   next() {

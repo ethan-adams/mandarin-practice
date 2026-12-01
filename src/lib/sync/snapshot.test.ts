@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { LEGACY_REVIEW_STORAGE_KEY, REVIEW_STORAGE_KEY, type CardState } from '../mandarin/logic/srs';
 import { PRACTICE_DAYS_KEY } from '../mandarin/logic/sessionStats';
 import {
+  listeningCorrectStorageKey,
   listeningCountStorageKey,
   listeningStorageKey,
   pronunciationEvidenceStorageKey,
+  readListeningCorrect,
 } from '../mandarin/state/storageKeys';
 import {
   applySnapshot,
@@ -112,5 +114,28 @@ describe('mergeSnapshots', () => {
     expect(ab.reviewState).toEqual(ba.reviewState);
     expect(ab.practiceDays).toEqual(ba.practiceDays);
     expect(ab.listeningCount).toBe(ba.listeningCount);
+  });
+});
+
+describe('listening count stored as a bare number', () => {
+  it('never sends a non-list as listeningResults', () => {
+    const storage = memStorage({ [listeningStorageKey]: '7', [PRACTICE_DAYS_KEY]: '"oops"' });
+    const snap = collectSnapshot(storage, '2026-12-01T00:00:00.000Z');
+    expect(snap.listeningResults).toEqual([]);
+    expect(snap.practiceDays).toEqual([]);
+  });
+
+  it('moves an old correct count to its own key', () => {
+    const storage = memStorage({ [listeningStorageKey]: '7' });
+    expect(readListeningCorrect(storage)).toBe(7);
+    expect(storage.map.get(listeningCorrectStorageKey)).toBe('7');
+    expect(storage.map.get(listeningStorageKey)).toBe('[]');
+    // A later sync writing the list back no longer touches the count.
+    applySnapshot(storage, snapshot({ listeningResults: [] }));
+    expect(readListeningCorrect(storage)).toBe(7);
+  });
+
+  it('starts at zero with nothing stored', () => {
+    expect(readListeningCorrect(memStorage())).toBe(0);
   });
 });
