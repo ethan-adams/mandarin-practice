@@ -67,3 +67,19 @@ def test_wav_still_decodes():
     samples, rate = decode_to_mono(_wav(0.5), max_seconds=15)
     assert rate == 16_000
     assert 7_000 < samples.size < 9_000
+
+
+def test_route_answers_400_for_a_non_audio_upload():
+    # The real transcriber and tone analyzer, no fakes: the upload is refused
+    # at the decode step, before whisper is loaded.
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as client:
+        plain = client.post("/v1/transcribe", files={"clip": ("clip.webm", SDP, "audio/webm")})
+        with_tones = client.post(
+            "/v1/transcribe", files={"clip": ("clip.webm", SDP, "audio/webm")}, data={"tones": "[1]"}
+        )
+    assert plain.status_code == 400
+    assert with_tones.status_code == 400
